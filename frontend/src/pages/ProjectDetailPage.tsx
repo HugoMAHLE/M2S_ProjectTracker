@@ -98,6 +98,11 @@ export function ProjectDetailPage(): JSX.Element {
     setTasks((prev) =>
       prev.map((t) => (t.id === taskId ? updatedTask : t))
     );
+    // Refresh ganttData if gantt tab is active to reflect changes in Gantt chart
+    if (activeTab === 'gantt' && projectId) {
+      const ganttResult = await projectService.getGanttData(projectId);
+      setGanttData(ganttResult);
+    }
   };
 
   // Handle task create

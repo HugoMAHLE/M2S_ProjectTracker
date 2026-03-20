@@ -1,104 +1,8 @@
-import { useState, useMemo } from 'react';
-import {
-  DndContext,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragOverlay,
-  closestCorners,
-  type DragStartEvent,
-  type DragEndEvent,
-  type DragOverEvent,
-} from '@dnd-kit/core';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import type { Task, TaskStatus, TaskPriority, CreateTaskRequest, UpdateTaskRequest } from '../../types/task';
 import { KanbanColumn } from './KanbanColumn';
 import { TaskModal } from './TaskModal';
 import { AddTaskForm } from './AddTaskForm';
-import { TaskCard } from './TaskCard';
-
-const priorityColors: Record<TaskPriority, string> = {
-  low: '#b7ce81',      /* Mahle olive */
-  medium: '#f3d062',   /* Mahle yellow */
-  high: '#f97316',     /* Orange */
-  urgent: '#ba0c2f',  /* Mahle red */
-};
-
-const priorityLabels: Record<TaskPriority, string> = {
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  urgent: 'Urgent',
-};
-
-// Drag overlay card (simplified version without sortable hooks)
-function DragOverlayCard({ task }: { task: Task }) {
-  return (
-    <div className="task-card-drag-overlay">
-      <div className="task-card-header">
-        <h4 className="task-card-title">{task.title}</h4>
-        <span
-          className="task-card-priority"
-          style={{ backgroundColor: priorityColors[task.priority] }}
-        >
-          {priorityLabels[task.priority]}
-        </span>
-      </div>
-      {task.description && (
-        <p className="task-card-description">
-          {task.description.length > 80
-            ? `${task.description.substring(0, 80)}...`
-            : task.description}
-        </p>
-      )}
-      <style>{`
-        @keyframes dragWeight {
-          0% { transform: scale(1); }
-          50% { transform: scale(1.02) translateY(2px); }
-          100% { transform: scale(1); }
-        }
-        .task-card-drag-overlay {
-          background: var(--color-surface);
-          border: 2px solid var(--mahle-blue);
-          border-radius: 8px;
-          padding: 12px;
-          width: 260px;
-          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-          cursor: grabbing;
-          animation: dragWeight 0.3s ease-in-out;
-          transform-origin: center bottom;
-        }
-        .task-card-drag-overlay .task-card-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          gap: 8px;
-          margin-bottom: 8px;
-        }
-        .task-card-drag-overlay .task-card-title {
-          font-size: 14px;
-          font-weight: 600;
-          color: var(--color-text-primary);
-          margin: 0;
-          flex: 1;
-        }
-        .task-card-drag-overlay .task-card-priority {
-          font-size: 10px;
-          font-weight: 600;
-          color: white;
-          padding: 2px 6px;
-          border-radius: 4px;
-          text-transform: uppercase;
-        }
-        .task-card-drag-overlay .task-card-description {
-          font-size: 12px;
-          color: var(--color-text-secondary);
-          margin: 0;
-          line-height: 1.4;
-        }
-      `}</style>
-    </div>
-  );
-}
 
 interface KanbanBoardProps {
   tasks: Task[];
@@ -124,6 +28,26 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
   blocked: 'Blocked',
 };
 
+const priorityColors: Record<TaskPriority, string> = {
+  low: '#43b842',
+  medium: '#f3d062',
+  high: '#f97316',
+  urgent: '#ba0c2f',
+};
+
+const priorityLabels: Record<TaskPriority, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  urgent: 'Urgent',
+};
+
+interface DragState {
+  taskId: string;
+  offsetX: number;
+  offsetY: number;
+}
+
 export function KanbanBoard({
   tasks,
   phases,
@@ -134,16 +58,11 @@ export function KanbanBoard({
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [addingTaskStatus, setAddingTaskStatus] = useState<{ phaseId: string; status: TaskStatus } | null>(null);
-  const [activeDragTask, setActiveDragTask] = useState<Task | null>(null);
   const [selectedPhaseId, setSelectedPhaseId] = useState<string | null>(null);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    })
-  );
+  const [dragState, setDragState] = useState<DragState | null>(null);
+  const [draggingTask, setDraggingTask] = useState<Task | null>(null);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const dragRef = useRef<HTMLDivElement>(null);
 
   // Get the currently selected phase or the first phase
   const currentPhaseId = selectedPhaseId || phases[0]?.id || '';
@@ -178,48 +97,104 @@ export function KanbanBoard({
     return grouped;
   }, [tasksForPhase]);
 
-  const handleDragStart = (event: DragStartEvent): void => {
-    const taskId = event.active.id as string;
-    const task = tasks.find((t) => t.id === taskId);
-    if (task) {
-      setActiveDragTask(task);
-    }
-  };
+  // Get current phase ID for each status column (for drop detection)
+  const columnRefs = useRef<Map<TaskStatus, HTMLDivElement | null>>(new Map());
 
-  const handleDragOver = (_event: DragOverEvent): void => {
-    // Visual feedback is handled by DragOverlay
-  };
-
-  const handleDragEnd = async (event: DragEndEvent): Promise<void> => {
-    const { active, over } = event;
-    setActiveDragTask(null);
-
-    if (!over) return;
-
-    const taskId = active.id as string;
-    const overId = over.id as string;
-
-    // Check if dropped on a status column
-    const newStatus = STATUS_ORDER.includes(overId as TaskStatus) ? overId as TaskStatus : null;
-
-    if (!newStatus) return;
-
+  const handleDragStart = (taskId: string, clientX: number, clientY: number): void => {
     const task = tasks.find((t) => t.id === taskId);
     if (!task) return;
 
-    // Only update if status changed
-    if (task.status !== newStatus) {
+    const taskElement = document.getElementById(`task-${taskId}`);
+    if (!taskElement) return;
+
+    const rect = taskElement.getBoundingClientRect();
+    
+    setDragState({
+      taskId,
+      offsetX: clientX - rect.left,
+      offsetY: clientY - rect.top,
+    });
+    setDraggingTask(task);
+    setMousePos({ x: clientX, y: clientY });
+  };
+
+  const handleDragMove = (clientX: number, clientY: number): void => {
+    if (!dragState) return;
+    setMousePos({ x: clientX, y: clientY });
+  };
+
+  const handleDragEnd = async (clientX: number, clientY: number): Promise<void> => {
+    if (!dragState || !draggingTask) {
+      setDragState(null);
+      setDraggingTask(null);
+      return;
+    }
+
+    // Find which column we're over
+    let newStatus: TaskStatus | null = null;
+    
+    for (const [status, element] of columnRefs.current.entries()) {
+      if (!element) continue;
+      const rect = element.getBoundingClientRect();
+      
+      // Check if the drop point is within this column
+      if (
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom
+      ) {
+        newStatus = status;
+        break;
+      }
+    }
+
+    // If we found a valid status and it's different from current
+    if (newStatus && newStatus !== draggingTask.status) {
       try {
-        await onUpdateTask(taskId, { status: newStatus });
+        await onUpdateTask(draggingTask.id, { status: newStatus });
       } catch (error) {
         console.error('Failed to update task status:', error);
       }
     }
+
+    setDragState(null);
+    setDraggingTask(null);
   };
 
+  // Global pointer event handlers
+  useEffect(() => {
+    if (!dragState) return;
+
+    const onPointerMove = (e: PointerEvent): void => {
+      handleDragMove(e.clientX, e.clientY);
+    };
+
+    const onPointerUp = (e: PointerEvent): void => {
+      handleDragEnd(e.clientX, e.clientY);
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+  }, [dragState, draggingTask]);
+
   const handleTaskClick = (task: Task): void => {
+    // Don't open modal if we're dragging
+    if (dragState) return;
     setSelectedTask(task);
     setIsModalOpen(true);
+  };
+
+  const handleTaskPointerDown = (taskId: string, e: React.PointerEvent): void => {
+    // Start drag on pointer down
+    handleDragStart(taskId, e.clientX, e.clientY);
+    // Prevent default to avoid text selection
+    e.preventDefault();
   };
 
   const handleModalClose = (): void => {
@@ -243,6 +218,10 @@ export function KanbanBoard({
   const handleCancelAddTask = (): void => {
     setAddingTaskStatus(null);
   };
+
+  // Calculate drag card position
+  const dragCardX = dragState ? mousePos.x - dragState.offsetX : 0;
+  const dragCardY = dragState ? mousePos.y - dragState.offsetY : 0;
 
   // Show message if no phases exist
   if (phases.length === 0) {
@@ -285,44 +264,73 @@ export function KanbanBoard({
         </select>
       </div>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
-        autoScroll={false}
-      >
-        <div className="kanban-board-columns">
-          {STATUS_ORDER.map((status) => (
-            <div key={status} className="kanban-board-column-wrapper">
-              <KanbanColumn
-                id={status}
-                title={STATUS_LABELS[status]}
-                tasks={tasksByStatus[status]}
-                onTaskClick={handleTaskClick}
-                onAddTask={() => handleAddTask(currentPhaseId, status)}
-                isAddingTask={addingTaskStatus?.phaseId === currentPhaseId && addingTaskStatus?.status === status}
-              />
+      <div className="kanban-board-columns">
+        {STATUS_ORDER.map((status) => (
+          <KanbanColumn
+            key={status}
+            id={status}
+            title={STATUS_LABELS[status]}
+            tasks={tasksByStatus[status]}
+            onTaskClick={handleTaskClick}
+            onAddTask={() => handleAddTask(currentPhaseId, status)}
+            isAddingTask={addingTaskStatus?.phaseId === currentPhaseId && addingTaskStatus?.status === status}
+            onPointerDown={handleTaskPointerDown}
+            draggingTaskId={dragState?.taskId}
+            columnRef={(el) => { columnRefs.current.set(status, el); }}
+          />
+        ))}
+      </div>
 
-              {addingTaskStatus?.phaseId === currentPhaseId && addingTaskStatus?.status === status && (
-                <AddTaskForm
-                  status={status}
-                  phaseId={currentPhaseId}
-                  onSubmit={handleCreateTask}
-                  onCancel={handleCancelAddTask}
-                />
-              )}
-            </div>
-          ))}
+      {/* Simple drag card - follows mouse directly */}
+      {draggingTask && dragState && (
+        <div
+          ref={dragRef}
+          className="drag-card"
+          style={{
+            left: dragCardX,
+            top: dragCardY,
+          }}
+        >
+          <div className="task-card-header">
+            <h4 className="task-card-title">{draggingTask.title}</h4>
+            <span
+              className="task-card-priority"
+              style={{ backgroundColor: priorityColors[draggingTask.priority] }}
+            >
+              {priorityLabels[draggingTask.priority]}
+            </span>
+          </div>
+          {draggingTask.description && (
+            <p className="task-card-description">
+              {draggingTask.description.length > 80
+                ? `${draggingTask.description.substring(0, 80)}...`
+                : draggingTask.description}
+            </p>
+          )}
+          <div className="task-card-footer">
+            {draggingTask.dueDate && (
+              <span className="task-card-due">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                  <line x1="16" y1="2" x2="16" y2="6" />
+                  <line x1="8" y1="2" x2="8" y2="6" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                {new Date(draggingTask.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+              </span>
+            )}
+            {draggingTask.estimatedHours && (
+              <span className="task-card-hours">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                {draggingTask.estimatedHours}h
+              </span>
+            )}
+          </div>
         </div>
-
-        <DragOverlay>
-          {activeDragTask ? (
-            <DragOverlayCard task={activeDragTask} />
-          ) : null}
-        </DragOverlay>
-      </DndContext>
+      )}
 
       <TaskModal
         task={selectedTask}
@@ -382,10 +390,64 @@ export function KanbanBoard({
           min-width: max-content;
         }
 
-        .kanban-board-column-wrapper {
+        /* Simple drag card - no physics, just follows mouse */
+        .drag-card {
+          position: fixed;
+          z-index: 9999;
+          pointer-events: none;
+          background: var(--color-surface);
+          border: 1px solid var(--color-border);
+          border-radius: 8px;
+          padding: 12px;
+          width: 256px;
+          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .drag-card .task-card-header {
           display: flex;
-          flex-direction: column;
-          min-width: 280px;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 8px;
+          margin-bottom: 8px;
+        }
+
+        .drag-card .task-card-title {
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--color-text-primary);
+          margin: 0;
+          flex: 1;
+        }
+
+        .drag-card .task-card-priority {
+          font-size: 10px;
+          font-weight: 600;
+          color: white;
+          padding: 2px 6px;
+          border-radius: 4px;
+          text-transform: uppercase;
+          flex-shrink: 0;
+        }
+
+        .drag-card .task-card-description {
+          font-size: 12px;
+          color: var(--color-text-secondary);
+          margin: 0 0 8px 0;
+          line-height: 1.4;
+        }
+
+        .drag-card .task-card-footer {
+          display: flex;
+          gap: 12px;
+          font-size: 12px;
+          color: var(--color-text-secondary);
+        }
+
+        .drag-card .task-card-due,
+        .drag-card .task-card-hours {
+          display: flex;
+          align-items: center;
+          gap: 4px;
         }
       `}</style>
     </div>

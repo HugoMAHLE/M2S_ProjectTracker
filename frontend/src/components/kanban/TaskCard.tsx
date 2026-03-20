@@ -5,6 +5,8 @@ import type { Task, TaskPriority } from '../../types/task';
 interface TaskCardProps {
   task: Task;
   onClick: (task: Task) => void;
+  onPointerDown?: (taskId: string, e: React.PointerEvent) => void;
+  isDragging?: boolean;
 }
 
 const priorityColors: Record<TaskPriority, string> = {
@@ -21,15 +23,17 @@ const priorityLabels: Record<TaskPriority, string> = {
   urgent: 'Urgent',
 };
 
-export function TaskCard({ task, onClick }: TaskCardProps): JSX.Element {
+export function TaskCard({ task, onClick, onPointerDown, isDragging: externalIsDragging }: TaskCardProps): JSX.Element {
   const {
     attributes,
     listeners,
     setNodeRef,
     transform,
     transition,
-    isDragging,
+    isDragging: sortableIsDragging,
   } = useSortable({ id: task.id });
+
+  const isDragging = externalIsDragging ?? sortableIsDragging;
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -47,12 +51,18 @@ export function TaskCard({ task, onClick }: TaskCardProps): JSX.Element {
 
   return (
     <div
+      id={`task-${task.id}`}
       ref={setNodeRef}
       style={style}
       {...attributes}
       {...listeners}
-      className="task-card"
+      className={`task-card ${isDragging ? 'is-dragging' : ''}`}
       onClick={() => onClick(task)}
+      onPointerDown={(e) => {
+        if (onPointerDown) {
+          onPointerDown(task.id, e);
+        }
+      }}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {

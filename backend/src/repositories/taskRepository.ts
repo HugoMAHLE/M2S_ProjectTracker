@@ -252,12 +252,12 @@ export const taskRepository = {
       }
 
       if (data.priority !== undefined) {
-        updates.push(`priority = ${paramIndex++}`);
+        updates.push(`priority = $${paramIndex++}`);
         values.push(data.priority);
       }
 
       if (data.phaseId !== undefined) {
-        updates.push(`phase_id = ${paramIndex++}`);
+        updates.push(`phase_id = $${paramIndex++}`);
         values.push(data.phaseId);
       }
 
@@ -347,4 +347,3 @@ export const taskRepository = {
     }
   },
 };
-

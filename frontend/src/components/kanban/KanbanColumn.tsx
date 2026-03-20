@@ -5,14 +5,19 @@ import {
 } from '@dnd-kit/sortable';
 import type { Task, TaskStatus } from '../../types/task';
 import { TaskCard } from './TaskCard';
+import { useRef, useEffect } from 'react';
 
 interface KanbanColumnProps {
   id: TaskStatus;
   title: string;
   tasks: Task[];
   onTaskClick: (task: Task) => void;
-  onAddTask: (status: TaskStatus) => void;
+  onAddTask: () => void;
   isAddingTask: boolean;
+  isDragOver?: boolean;
+  onPointerDown?: (taskId: string, e: React.PointerEvent) => void;
+  draggingTaskId?: string;
+  columnRef?: (el: HTMLDivElement | null) => void;
 }
 
 const statusColors: Record<TaskStatus, string> = {
@@ -30,8 +35,21 @@ export function KanbanColumn({
   onTaskClick,
   onAddTask,
   isAddingTask,
+  isDragOver,
+  onPointerDown,
+  draggingTaskId,
+  columnRef,
 }: KanbanColumnProps): JSX.Element {
   const { setNodeRef, isOver } = useDroppable({ id });
+  const showDragOver = isDragOver ?? isOver;
+  const internalRef = useRef<HTMLDivElement>(null);
+
+  // Forward ref to parent
+  useEffect(() => {
+    if (columnRef && internalRef.current) {
+      columnRef(internalRef.current);
+    }
+  }, [columnRef]);
 
   return (
     <div className="kanban-column">
@@ -46,7 +64,7 @@ export function KanbanColumn({
         </div>
         <button
           className="kanban-column-add"
-          onClick={() => onAddTask(id)}
+          onClick={onAddTask}
           aria-label={`Add task to ${title}`}
         >
           <svg
@@ -64,7 +82,10 @@ export function KanbanColumn({
       </div>
 
       <div
-        ref={setNodeRef}
+        ref={(node) => {
+          setNodeRef(node);
+          (internalRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+        }}
         className={`kanban-column-content ${isOver ? 'is-over' : ''}`}
       >
         <SortableContext
@@ -72,7 +93,13 @@ export function KanbanColumn({
           strategy={verticalListSortingStrategy}
         >
           {tasks.map((task) => (
-            <TaskCard key={task.id} task={task} onClick={onTaskClick} />
+            <TaskCard 
+              key={task.id} 
+              task={task} 
+              onClick={onTaskClick} 
+              onPointerDown={onPointerDown}
+              isDragging={draggingTaskId === task.id}
+            />
           ))}
         </SortableContext>
 
