@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  backend:
+    image: node:18-alpine
+    container_name: projectflow-backend
+    working_dir: /app
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=projectflow
+      - DB_USER=postgres
+      - DB_PASSWORD=dbaaccess
+      - JWT_SECRET=${JWT_SECRET:-your-secret-key-change-in-production}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-your-refresh-secret-key-change-in-production}
+      - PORT=3001
+    volumes:
+      - .:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Run TypeScript directly with tsx (no build needed)
+    command: sh -c "npm install && npm run migrate && npx tsx src/index.ts"
+    restart: unless-stopped
+    networks:
+      - projectflow-network
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: projectflow-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=dbaaccess
+      - POSTGRES_DB=projectflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./src/db/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - projectflow-network
+
+volumes:
+  postgres_data:
+
+networks:
+  projectflow-network:
+    driver: bridge

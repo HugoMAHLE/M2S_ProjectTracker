@@ -1,0 +1,114 @@
+.notification-center {
+  position: relative;
+}
+
+.notification-center .notification-bell-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background-color: transparent;
+  color: var(--text-primary, #333);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.notification-center .notification-bell-button:hover {
+  background-color: var(--bg-hover, #f5f5f5);
+}
+
+.notification-center .notification-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background-color: #ef4444;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notification-center .notification-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 360px;
+  max-height: 480px;
+  background-color: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  z-index: 1000;
+}
+
+.notification-center .notification-dropdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.notification-center .notification-dropdown-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.notification-center .mark-all-read-btn {
+  background: none;
+  border: none;
+  color: #3b82f6;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.notification-center .mark-all-read-btn:hover {
+  text-decoration: underline;
+}
+
+.notification-center .notification-dropdown-content {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.notification-center .notification-loading,
+.notification-center .notification-empty {
+  padding: 32px;
+  text-align: center;
+  color: #6b7280;
+}
+
+.notification-center .notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notification-center .notification-dropdown-footer {
+  padding: 12px 16px;
+  border-top: 1px solid #e5e7eb;
+  text-align: center;
+}
+
+.notification-center .view-all-btn {
+  background: none;
+  border: none;
+  color: #3b82f6;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.notification-center .view-all-btn:hover {
+  text-decoration: underline;
+}

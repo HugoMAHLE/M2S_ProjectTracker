@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  # Frontend Nginx Server
+  nginx:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: projectflow-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - backend
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    networks:
+      - projectflow-network
+    volumes: []
+
+  # Backend API Server
+  backend:
+    image: node:18-alpine
+    container_name: projectflow-backend
+    working_dir: /app
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=projectflow
+      - DB_USER=postgres
+      - DB_PASSWORD=dbaaccess
+      - JWT_SECRET=${JWT_SECRET:-dev-secret-jwt-key}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-dev-secret-refresh-key}
+      - PORT=3001
+      - CORS_ORIGIN=http://localhost:5173
+    volumes:
+      - ./backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "npm install && npm run migrate && npx tsx src/index.ts"
+    restart: unless-stopped
+    networks:
+      - projectflow-network
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: projectflow-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=dbaaccess
+      - POSTGRES_DB=projectflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - projectflow-network
+
+volumes:
+  postgres_data:
+
+networks:
+  projectflow-network:
+    driver: bridge

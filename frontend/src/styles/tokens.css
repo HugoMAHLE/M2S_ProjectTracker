@@ -1,0 +1,255 @@
+:root {
+  /* ===========================================
+     MAHLE BRAND COLORS
+     Primary Colors
+     =========================================== */
+  --mahle-blue: #1e4263;
+  --mahle-dark-blue: #00205b;
+  --mahle-ocean-blue: #41b6e3;
+  --mahle-frost-blue: #c6d4e3;
+  --mahle-cotton: #ededed;
+  --mahle-gray: #c8c9c7;
+
+  /* Secondary Colors */
+  --mahle-olive: #b7ce81;
+  --mahle-electrifying-green: #43b842;
+  --mahle-forest-green: #007973;
+  --mahle-yellow: #f3d062;
+  --mahle-ruby: #ce0088;
+  --mahle-red: #ba0c2f;
+  --mahle-violet: #8a2e80;
+  --mahle-steel-gray: #939699;
+  --mahle-black: #000000;
+
+  /* ===========================================
+     COLOR ALIASES - Using Mahle Colors
+     =========================================== */
+
+  /* Primary color shades (derived from Mahle blue) */
+  --color-primary-50: #e8f0f5;
+  --color-primary-100: #d1e1eb;
+  --color-primary-200: #b0c9d9;
+  --color-primary-300: #8fb1c7;
+  --color-primary-400: #6e99b5;
+  --color-primary-500: #4d81a3;
+  --color-primary-600: #1e4263;  /* Mahle blue - main primary */
+  --color-primary-700: #00205b;  /* Mahle dark blue */
+  --color-primary-800: #001846;
+  --color-primary-900: #000f30;
+
+  /* Primary color aliases */
+  --color-primary: var(--mahle-blue);
+  --color-primary-hover: var(--mahle-dark-blue);
+  --color-primary-active: #001846;
+  --color-primary-alpha: rgba(30, 66, 99, 0.2);
+
+  /* Button state colors - High contrast for visibility */
+  --color-btn-bg: var(--mahle-blue);
+  --color-btn-bg-hover: var(--mahle-dark-blue);
+  --color-btn-bg-active: #001846;
+  --color-btn-border: var(--mahle-blue);
+  --color-btn-border-hover: var(--mahle-dark-blue);
+  --color-btn-text: #ffffff;
+  --color-btn-text-hover: #ffffff;
+  --color-btn-shadow: rgba(30, 66, 99, 0.4);
+
+  /* Secondary button colors */
+  --color-btn-secondary-bg: #ffffff;
+  --color-btn-secondary-bg-hover: var(--mahle-cotton);
+  --color-btn-secondary-bg-active: var(--mahle-gray);
+  --color-btn-secondary-border: var(--mahle-gray);
+  --color-btn-secondary-border-hover: #a0a1a0;
+  --color-btn-secondary-text: var(--mahle-blue);
+  --color-btn-secondary-text-hover: var(--mahle-dark-blue);
+
+  /* Secondary color shades (for UI hierarchy) */
+  --color-secondary-50: #f8f8f8;
+  --color-secondary-100: var(--mahle-cotton);
+  --color-secondary-200: var(--mahle-gray);
+  --color-secondary-300: #a0a1a0;
+  --color-secondary-400: var(--mahle-steel-gray);
+  --color-secondary-500: #6b6c6d;
+  --color-secondary-600: #4a4b4c;
+  --color-secondary-700: #2f3031;
+  --color-secondary-800: #1a1a1a;
+  --color-secondary-900: var(--mahle-black);
+
+  /* Accent colors (from Mahle secondary palette) */
+  --color-accent-50: #f0f5e8;
+  --color-accent-100: #e1ebd1;
+  --color-accent-200: #c3d7a3;
+  --color-accent-300: #a5c375;
+  --color-accent-400: #87af47;
+  --color-accent-500: #6a9b19;  /* Olive-ish */
+  --color-accent-600: var(--mahle-olive);
+  --color-accent-700: var(--mahle-forest-green);
+  --color-accent-800: #005c56;
+  --color-accent-900: #003d3a;
+
+  /* ===========================================
+     SEMANTIC COLORS - Based on Mahle palette
+     =========================================== */
+  /* Success - Using Mahle green */
+  --color-success: var(--mahle-electrifying-green);
+  --color-success-light: #e5f5e5;
+  --color-success-dark: var(--mahle-forest-green);
+  --color-success-bg: rgba(67, 184, 66, 0.1);
+
+  /* Warning - Using Mahle yellow */
+  --color-warning: var(--mahle-yellow);
+  --color-warning-light: #fef9e6;
+  --color-warning-dark: #d4ab29;
+  --color-warning-bg: rgba(243, 208, 98, 0.1);
+
+  /* Error - Using Mahle red */
+  --color-error: var(--mahle-red);
+  --color-error-light: #fce8e8;
+  --color-error-dark: #8a0622;
+  --color-error-bg: rgba(186, 12, 47, 0.1);
+
+  /* Info - Using Mahle ocean blue */
+  --color-info: var(--mahle-ocean-blue);
+  --color-info-light: #e6f4fa;
+  --color-info-dark: var(--mahle-blue);
+  --color-info-bg: rgba(65, 182, 227, 0.1);
+
+  /* ===========================================
+     APP-SPECIFIC COLORS
+     =========================================== */
+  --color-background: var(--mahle-cotton);
+  --color-surface: #ffffff;
+  --color-border: var(--mahle-gray);
+  --color-text-primary: var(--mahle-dark-blue);
+  --color-text-secondary: var(--mahle-steel-gray);
+  --color-text-muted: #6b6c6d;
+  --color-text-inverse: #ffffff;
+
+  /* ===========================================
+     NEUTRAL COLORS (Gray scale)
+     =========================================== */
+  --color-white: #ffffff;
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f5f5f5;
+  --color-gray-200: #eeeeee;
+  --color-gray-300: var(--mahle-gray);
+  --color-gray-400: var(--mahle-steel-gray);
+  --color-gray-500: #6b6c6d;
+  --color-gray-600: #4a4b4c;
+  --color-gray-700: #2f3031;
+  --color-gray-800: #1a1a1a;
+  --color-gray-900: var(--mahle-black);
+  --color-black: var(--mahle-black);
+
+  /* ===========================================
+     TYPOGRAPHY TOKENS
+     =========================================== */
+  --font-family-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-family-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+  --font-size-xs: 0.75rem;    /* 12px */
+  --font-size-sm: 0.875rem;   /* 14px */
+  --font-size-base: 1rem;     /* 16px */
+  --font-size-lg: 1.125rem;   /* 18px */
+  --font-size-xl: 1.25rem;    /* 20px */
+  --font-size-2xl: 1.5rem;    /* 24px */
+  --font-size-3xl: 1.875rem;  /* 30px */
+  --font-size-4xl: 2.25rem;   /* 36px */
+  --font-size-5xl: 3rem;      /* 48px */
+
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-none: 1;
+  --line-height-tight: 1.25;
+  --line-height-snug: 1.375;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.625;
+  --line-height-loose: 2;
+
+  /* ===========================================
+     SPACING TOKENS
+     =========================================== */
+  --spacing-0: 0;
+  --spacing-1: 0.25rem;   /* 4px */
+  --spacing-2: 0.5rem;    /* 8px */
+  --spacing-3: 0.75rem;   /* 12px */
+  --spacing-4: 1rem;      /* 16px */
+  --spacing-5: 1.25rem;   /* 20px */
+  --spacing-6: 1.5rem;     /* 24px */
+  --spacing-8: 2rem;      /* 32px */
+  --spacing-10: 2.5rem;   /* 40px */
+  --spacing-12: 3rem;     /* 48px */
+  --spacing-16: 4rem;     /* 64px */
+  --spacing-20: 5rem;     /* 80px */
+  --spacing-24: 6rem;     /* 96px */
+
+  /* Spacing aliases */
+  --spacing-xs: var(--spacing-1);
+  --spacing-sm: var(--spacing-2);
+  --spacing-md: var(--spacing-4);
+  --spacing-lg: var(--spacing-6);
+  --spacing-xl: var(--spacing-8);
+
+  /* ===========================================
+     BORDER RADIUS TOKENS
+     =========================================== */
+  --radius-none: 0;
+  --radius-sm: 0.125rem;   /* 2px */
+  --radius: 0.25rem;       /* 4px */
+  --radius-md: 0.375rem;   /* 6px */
+  --radius-lg: 0.5rem;     /* 8px */
+  --radius-xl: 0.75rem;    /* 12px */
+  --radius-2xl: 1rem;      /* 16px */
+  --radius-3xl: 1.5rem;    /* 24px */
+  --radius-full: 9999px;
+
+  /* ===========================================
+     SHADOW TOKENS
+     =========================================== */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -2px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+
+  /* ===========================================
+     Z-INDEX TOKENS
+     =========================================== */
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-popover: 1060;
+  --z-tooltip: 1070;
+
+  /* ===========================================
+     ANIMATION TOKENS
+     =========================================== */
+  --transition-fast: 150ms;
+  --transition: 200ms;
+  --transition-slow: 300ms;
+  --transition-slower: 500ms;
+
+  /* ===========================================
+     BREAKPOINT TOKENS
+     =========================================== */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+
+  /* ===========================================
+     CONTAINER TOKENS
+     =========================================== */
+  --container-sm: 640px;
+  --container-md: 768px;
+  --container-lg: 1024px;
+  --container-xl: 1280px;
+}
